@@ -1,0 +1,14 @@
+.venv/Lib
+__pycache__/
+.env
+.env.*
+venv/
+.venv/
+idea/
+.idea/
+node_modules/
+dist/
+*.pyc
+db.sqlite3
+about
+todo
