@@ -1,0 +1,86 @@
+from django.db import models
+from django.conf import settings
+
+
+class Location(models.Model):
+    name = models.CharField(max_length=100, verbose_name="Nazwa sali/pomieszczenia")
+    floor = models.CharField(max_length=20, blank=True, null=True, verbose_name="Piętro")
+    building = models.CharField(max_length=50, blank=True, null=True, verbose_name="Budynek")
+    svg_element_id = models.CharField(max_length=100, blank=True, null=True, help_text="ID elementu na mapie SVG")
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = "Lokalizacja"
+        verbose_name_plural = "Lokalizacje"
+
+
+class Category(models.Model):
+    name = models.CharField(max_length=100, verbose_name="Nazwa kategorii")
+    parent = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='children',
+                               verbose_name="Kategoria nadrzędna")
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = "Kategoria"
+        verbose_name_plural = "Kategorie"
+
+
+class Asset(models.Model):
+    STATUS_CHOICES = (
+        ('operational', 'Sprawny'),
+        ('damaged', 'Uszkodzony'),
+        ('under_repair', 'W naprawie'),
+        ('disposed', 'Zlikwidowany'),
+    )
+
+    # podstawowe informacje
+    inventory_number = models.CharField(max_length=50, unique=True, blank=True, verbose_name="Numer inwentarzowy")
+    name = models.CharField(max_length=200, verbose_name="Nazwa sprzętu")
+    description = models.TextField(blank=True, null=True, verbose_name="Opis")
+
+    # tech stuff
+    manufacturer = models.CharField(max_length=100, blank=True, null=True, verbose_name="Producent")
+    model = models.CharField(max_length=100, blank=True, null=True, verbose_name="Model")
+    serial_number = models.CharField(max_length=100, blank=True, null=True, verbose_name="Numer seryjny")
+    production_year = models.IntegerField(null=True, blank=True, verbose_name="Rok produkcji")
+
+    # potem podlaczyc pod apke ksiegowa
+    purchase_date = models.DateField(null=True, blank=True, verbose_name="Data zakupu")
+    initial_value = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                        verbose_name="Wartość początkowa")
+    depreciation_value = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name="Umorzenie")
+
+    # status
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='operational',
+                              verbose_name="Stan techniczny")
+
+    # relacje
+    category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Kategoria")
+    current_location = models.ForeignKey(Location, on_delete=models.SET_NULL, null=True, blank=True,
+                                         verbose_name="Aktualna lokalizacja")
+    responsible_person = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='responsible_assets',
+        verbose_name="Osoba odpowiedzialna"
+    )
+
+    # QR later zrobic
+    qr_code_hash = models.UUIDField(unique=True, null=True, blank=True, verbose_name="Hash kodu QR")
+
+    # timestampy
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.inventory_number or 'BRAK'} - {self.name}"
+
+    class Meta:
+        verbose_name = "Zasób"
+        verbose_name_plural = "Zasoby"
