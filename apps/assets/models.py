@@ -14,6 +14,9 @@ class Location(models.Model):
     class Meta:
         verbose_name = "Lokalizacja"
         verbose_name_plural = "Lokalizacje"
+        permissions = [
+            ('can_manage_locations', 'Może zarządzać lokalizacjami'),
+        ]
 
 
 class Category(models.Model):
@@ -27,6 +30,9 @@ class Category(models.Model):
     class Meta:
         verbose_name = "Kategoria"
         verbose_name_plural = "Kategorie"
+        permissions = [
+            ('can_manage_categories', 'Może zarządzać kategoriami'),
+        ]
 
 
 class Asset(models.Model):
@@ -84,6 +90,17 @@ class Asset(models.Model):
     class Meta:
         verbose_name = "Zasób"
         verbose_name_plural = "Zasoby"
+        permissions = [
+            ('can_view_assets', 'Może wyświetlać zasoby'),
+            ('can_create_assets', 'Może tworzyć zasoby'),
+            ('can_edit_assets', 'Może edytować dane zasobów'),
+            ('can_delete_assets', 'Może usuwać zasoby'),
+            ('can_change_asset_status', 'Może zmieniać stan techniczny zasobu'),
+            ('can_change_asset_location', 'Może zmieniać lokalizację zasobu'),
+            ('can_change_asset_responsible', 'Może zmieniać osobę odpowiedzialną'),
+            ('can_add_asset_note', 'Może dodawać notatki do historii zasobu'),
+            ('can_view_asset_financial', 'Może wyświetlać dane finansowe zasobów'),
+        ]
 
 class AssetHistory(models.Model):
     CHANGE_TYPES = (
