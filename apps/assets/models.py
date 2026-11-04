@@ -84,3 +84,26 @@ class Asset(models.Model):
     class Meta:
         verbose_name = "Zasób"
         verbose_name_plural = "Zasoby"
+
+class AssetHistory(models.Model):
+    CHANGE_TYPES = (
+        ('location', 'Zmiana lokalizacji'),
+        ('status', 'Zmiana stanu'),
+        ('responsible', 'Zmiana odpowiedzialnego'),
+        ('note', 'Notatka'),
+    )
+
+    asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name='history')
+    change_type = models.CharField(max_length=20, choices=CHANGE_TYPES, default='location')
+    old_value = models.CharField(max_length=255, blank=True, null=True)
+    new_value = models.CharField(max_length=255, blank=True, null=True)
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    timestamp = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.asset} - {self.change_type} - {self.timestamp}"
+
+    class Meta:
+        ordering = ['-timestamp']
+        verbose_name = "Historia zasobu"
+        verbose_name_plural = "Historie zasobów"
