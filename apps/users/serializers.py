@@ -55,6 +55,8 @@ class UserSerializer(serializers.ModelSerializer):
         return [{'id': g.id, 'name': g.name} for g in obj.groups.all()]
 
     def get_permissions(self, obj):
+        if obj.is_superuser:
+            return PermissionSerializer(Permission.objects.all(), many=True).data
         group_ids = obj.groups.values_list('id', flat=True)
         perms = Permission.objects.filter(group__id__in=group_ids).distinct()
         return PermissionSerializer(perms, many=True).data
