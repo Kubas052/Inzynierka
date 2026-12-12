@@ -93,32 +93,44 @@ class AssetViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         # porównujemy stan przed i po zapisie, żeby zalogować zmiany w historii
         instance = self.get_object()
-        old_status = instance.status
-        old_location_id = instance.current_location_id
-        old_location_name = str(instance.current_location) if instance.current_location else ''
-        old_responsible_id = instance.responsible_person_id
-        old_responsible_name = instance.responsible_person.username if instance.responsible_person else ''
+        before = {field: getattr(instance, field) for field in serializer.validated_data.keys()}
+
+        # dla pól relacyjnych z sufiksem _id sprawdzamy też wartości nazw
+        if 'current_location' in serializer.validated_data:
+            before['current_location_name'] = str(instance.current_location) if instance.current_location else ''
+        if 'responsible_person' in serializer.validated_data:
+            before['responsible_person_name'] = instance.responsible_person.username if instance.responsible_person else ''
+        if 'category' in serializer.validated_data:
+            before['category_name'] = instance.category.name if instance.category else ''
 
         asset = serializer.save()
 
-        if old_status != asset.status:
+        for field, old_value in before.items():
+            if field.endswith('_name'):
+                continue
+            if field == 'current_location':
+                new_value = str(asset.current_location) if asset.current_location else ''
+            elif field == 'responsible_person':
+                new_value = asset.responsible_person.username if asset.responsible_person else ''
+            elif field == 'category':
+                new_value = asset.category.name if asset.category else ''
+            else:
+                new_value = getattr(asset, field)
+
+            old_str = str(old_value) if old_value is not None else ''
+            new_str = str(new_value) if new_value is not None else ''
+
+            if old_str == new_str:
+                continue
+
             AssetHistory.objects.create(
-                asset=asset, change_type='status',
-                old_value=old_status, new_value=asset.status,
-                changed_by=self.request.user,
-            )
-        if old_location_id != asset.current_location_id:
-            AssetHistory.objects.create(
-                asset=asset, change_type='location',
-                old_value=old_location_name,
-                new_value=str(asset.current_location) if asset.current_location else '',
-                changed_by=self.request.user,
-            )
-        if old_responsible_id != asset.responsible_person_id:
-            AssetHistory.objects.create(
-                asset=asset, change_type='responsible',
-                old_value=old_responsible_name,
-                new_value=asset.responsible_person.username if asset.responsible_person else '',
+                asset=asset,
+                change_type='location' if field == 'current_location' else
+                            'responsible' if field == 'responsible_person' else
+                            'category' if field == 'category' else
+                            field,
+                old_value=old_str[:255],
+                new_value=new_str[:255],
                 changed_by=self.request.user,
             )
 

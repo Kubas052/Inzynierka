@@ -3,6 +3,23 @@ from .models import Asset, Location, Category, AssetHistory
 from apps.users.models import User
 
 
+FIELD_PERMISSIONS = {
+    'name': 'can_edit_assets',
+    'description': 'can_edit_assets',
+    'manufacturer': 'can_edit_assets',
+    'model': 'can_edit_assets',
+    'serial_number': 'can_edit_assets',
+    'production_year': 'can_edit_assets',
+    'purchase_date': 'can_edit_assets',
+    'initial_value': 'can_edit_assets',
+    'depreciation_value': 'can_edit_assets',
+    'category_id': 'can_edit_assets',
+    'status': 'can_change_asset_status',
+    'current_location_id': 'can_change_asset_location',
+    'responsible_person_id': 'can_change_asset_responsible',
+}
+
+
 class LocationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Location
@@ -47,6 +64,35 @@ class AssetSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at'
         ]
         read_only_fields = ['qr_code_hash', 'created_at', 'updated_at', 'inventory_number']
+
+    def validate(self, attrs):
+        request = self.context.get('request')
+        if not request or request.method not in ('PATCH', 'PUT'):
+            return attrs
+
+        user = request.user
+        if user.is_superuser:
+            return attrs
+
+        incoming = set(self.initial_data.keys())
+        errors = {}
+
+        for field, permission in FIELD_PERMISSIONS.items():
+            if field in incoming and not _user_has_permission(user, permission):
+                errors[field] = f'Brak uprawnień do zmiany pola "{field}".'
+
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
+
+def _user_has_permission(user, codename):
+    if user.is_superuser:
+        return True
+    return user.groups.filter(
+        customgroup__is_active=True,
+        permissions__codename=codename,
+    ).exists()
 
 
 class AssetHistorySerializer(serializers.ModelSerializer):

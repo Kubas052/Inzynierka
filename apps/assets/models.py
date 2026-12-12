@@ -108,6 +108,16 @@ class AssetHistory(models.Model):
         ('status', 'Zmiana stanu'),
         ('responsible', 'Zmiana odpowiedzialnego'),
         ('note', 'Notatka'),
+        ('name', 'Zmiana nazwy'),
+        ('description', 'Zmiana opisu'),
+        ('manufacturer', 'Zmiana producenta'),
+        ('model', 'Zmiana modelu'),
+        ('serial_number', 'Zmiana numeru seryjnego'),
+        ('production_year', 'Zmiana roku produkcji'),
+        ('purchase_date', 'Zmiana daty zakupu'),
+        ('initial_value', 'Zmiana wartości początkowej'),
+        ('depreciation_value', 'Zmiana umorzenia'),
+        ('category', 'Zmiana kategorii'),
     )
 
     asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name='history')
